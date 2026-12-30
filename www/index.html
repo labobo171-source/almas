@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cyber Neon Player</title>
+  <style>
+    :root {
+      --bg-0: #050712;
+      --bg-1: #0b1026;
+      --neon-cyan: #00f5d4;
+      --neon-pink: #ff2a85;
+      --neon-purple: #8b5cf6;
+      --glass: rgba(13, 19, 45, 0.72);
+      --border: rgba(0, 245, 212, 0.28);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 42, 133, 0.22), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(0, 245, 212, 0.22), transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.25), transparent 50%),
+        linear-gradient(160deg, var(--bg-0), var(--bg-1));
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    #neonCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      font-size: 16px;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 14px rgba(0, 245, 212, 0.55);
+    }
+
+    .chip-btn {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.14);
+    }
+
+    .deck {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 0 30px rgba(139, 92, 246, 0.18), inset 0 0 24px rgba(0, 245, 212, 0.06);
+      text-align: center;
+    }
+
+    .core-ring {
+      width: 132px;
+      height: 132px;
+      margin: 4px auto 16px;
+      border-radius: 50%;
+      padding: 6px;
+      background: conic-gradient(from 0deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink), var(--neon-cyan));
+      box-shadow: 0 0 28px rgba(0, 245, 212, 0.35);
+      display: grid;
+      place-items: center;
+    }
+
+    .core-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #070b1d;
+      display: grid;
+      place-items: center;
+      font-size: 38px;
+      color: var(--neon-cyan);
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--neon-cyan);
+      cursor: pointer;
+    }
+
+    .times {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    .ctrl {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .ctrl.play {
+      width: 72px;
+      height: 72px;
+      font-size: 28px;
+      color: #050712;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink));
+      border: none;
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.45);
+    }
+
+    .dsp-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .dsp {
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      padding: 12px 8px;
+      border-radius: 16px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .dsp.active {
+      border-color: var(--neon-cyan);
+      color: #050712;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--neon-cyan), #67e8f9);
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.4);
+    }
+
+    .library {
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lib-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lib-head span {
+      font-size: 13px;
+      color: var(--neon-cyan);
+      font-weight: 700;
+    }
+
+    select {
+      background: #090e24;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+    }
+
+    .row.active {
+      border-color: var(--neon-pink);
+      background: rgba(255, 42, 133, 0.12);
+    }
+
+    .track-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .track-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-date {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .icon-btn.fav.active {
+      color: var(--neon-pink);
+      border-color: var(--neon-pink);
+      box-shadow: 0 0 10px rgba(255, 42, 133, 0.35);
+    }
+
+    body.driving .hide-in-drive {
+      display: none !important;
+    }
+
+    body.driving .deck {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    body.driving .title {
+      font-size: 26px;
+    }
+
+    body.driving .ctrl {
+      width: 78px;
+      height: 78px;
+      font-size: 32px;
+    }
+
+    body.driving .ctrl.play {
+      width: 102px;
+      height: 102px;
+      font-size: 40px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neonCanvas"></canvas>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">CYBER NEON // AUDIO</div>
+      <button class="chip-btn" id="driveBtn" onclick="toggleDriving()">🚗 حالت رانندگی</button>
+    </header>
+
+    <section class="deck">
+      <div class="core-ring">
+        <div class="core-inner" id="coreIcon">◈</div>
+      </div>
+      <div class="title" id="trackTitle">در حال اسکن حافظه...</div>
+      <div class="meta" id="scanStatus">اسکن اولیه حافظه انجام می‌شود</div>
+
+      <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0" />
+      <div class="times">
+        <span id="currTime">0:00</span>
+        <span id="durTime">0:00</span>
+      </div>
+
+      <div class="controls">
+        <button class="ctrl" onclick="prevTrack()">⏮</button>
+        <button class="ctrl play" id="playBtn" onclick="togglePlay()">▶</button>
+        <button class="ctrl" onclick="nextTrack()">⏭</button>
+      </div>
+    </section>
+
+    <section class="dsp-row hide-in-drive">
+      <button class="dsp" id="btnClarity" onclick="toggleClarity()">✨ شفاف‌سازی</button>
+      <button class="dsp" id="btnEnhance" onclick="toggleEnhance()">🎧 باکیفیت HD</button>
+      <button class="dsp" id="btn3D" onclick="toggle3D()">🌀 سه‌بعدی</button>
+    </section>
+
+    <section class="library hide-in-drive">
+      <div class="lib-head">
+        <span id="trackCount">آهنگ‌ها: 0</span>
+        <select id="sortSelect" onchange="applySort()">
+          <option value="newest" selected>جدیدترین آهنگ</option>
+          <option value="favorites">علاقه‌مندی‌ها</option>
+          <option value="title">نام آهنگ</option>
+        </select>
+      </div>
+      <div class="list" id="playlist"></div>
+    </section>
+  </main>
+
+  <audio id="audioEl" crossorigin="anonymous"></audio>
+
+  <script>
+    const STORAGE_KEY = 'cyber_neon_tracks_v1';
+    const FIRST_SCAN_KEY = 'cyber_neon_first_scan_done_v1';
+    const FAV_KEY = 'cyber_neon_favs_v1';
+
+    let tracks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let favIds = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]'));
+    let currentId = null;
+
+    const audioEl = document.getElementById('audioEl');
+    let audioCtx, lowShelf, midPeak, highShelf, compressor, panner, spatialTimer, spatialAngle = 0;
+    let clarityOn = false, enhanceOn = false, spatialOn = false;
+
+    function initAudio() {
+      if (audioCtx) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      const src = audioCtx.createMediaElementSource(audioEl);
+
+      lowShelf = audioCtx.createBiquadFilter();
+      lowShelf.type = 'lowshelf';
+      lowShelf.frequency.value = 110;
+
+      midPeak = audioCtx.createBiquadFilter();
+      midPeak.type = 'peaking';
+      midPeak.frequency.value = 2800;
+      midPeak.Q.value = 1.1;
+
+      highShelf = audioCtx.createBiquadFilter();
+      highShelf.type = 'highshelf';
+      highShelf.frequency.value = 8000;
+
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -16;
+      compressor.ratio.value = 4;
+
+      panner = audioCtx.createStereoPanner();
+
+      src.connect(lowShelf);
+      lowShelf.connect(midPeak);
+      midPeak.connect(highShelf);
+      highShelf.connect(compressor);
+      compressor.connect(panner);
+      panner.connect(audioCtx.destination);
+    }
+
+    function toggleClarity() {
+      initAudio();
+      clarityOn = !clarityOn;
+      document.getElementById('btnClarity').classList.toggle('active', clarityOn);
+      midPeak.gain.value = clarityOn ? 5.5 : 0;
+      highShelf.gain.value = clarityOn ? 4.5 : 0;
+    }
+
+    function toggleEnhance() {
+      initAudio();
+      enhanceOn = !enhanceOn;
+      document.getElementById('btnEnhance').classList.toggle('active', enhanceOn);
+      lowShelf.gain.value = enhanceOn ? 7 : 0;
+      compressor.threshold.value = enhanceOn ? -22 : -12;
+    }
+
+    function toggle3D() {
+      initAudio();
+      spatialOn = !spatialOn;
+      document.getElementById('btn3D').classList.toggle('active', spatialOn);
+      if (spatialOn) {
+        spatialTimer = setInterval(() => {
+          spatialAngle += 0.05;
+          panner.pan.value = Math.sin(spatialAngle) * 0.85;
+        }, 60);
+      } else {
+        clearInterval(spatialTimer);
+        panner.pan.value = 0;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tracks));
+      localStorage.setItem(FAV_KEY, JSON.stringify([...favIds]));
+    }
+
+    function getSortedTracks() {
+      const mode = document.getElementById('sortSelect').value;
+      const copy = [...tracks];
+      if (mode === 'newest') return copy.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+      if (mode === 'favorites') return copy.sort((a, b) => Number(favIds.has(b.id)) - Number(favIds.has(a.id)) || (b.addedAt || 0) - (a.addedAt || 0));
+      return copy.sort((a, b) => a.title.localeCompare(b.title, 'fa'));
+    }
+
+    function applySort() {
+      renderList();
+    }
+
+    function renderList() {
+      const list = document.getElementById('playlist');
+      const sorted = getSortedTracks();
+      document.getElementById('trackCount').textContent = `آهنگ‌ها: ${sorted.length}`;
+      list.innerHTML = '';
+
+      if (!sorted.length) {
+        list.innerHTML = '<div class="meta" style="text-align:center;padding:18px;">آهنگی در حافظه پیدا نشد</div>';
+        return;
+      }
+
+      sorted.forEach(t => {
+        const isFav = favIds.has(t.id);
+        const row = document.createElement('div');
+        row.className = 'row' + (t.id === currentId ? ' active' : '');
+
+        const info = document.createElement('div');
+        info.className = 'track-info';
+        info.onclick = () => playTrack(t.id);
+        info.innerHTML = `<div class="track-name">${escapeHtml(t.title)}</div><div class="track-date">${new Date(t.addedAt || Date.now()).toLocaleDateString('fa-IR')}</div>`;
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const favBtn = document.createElement('button');
+        favBtn.className = 'icon-btn fav' + (isFav ? ' active' : '');
+        favBtn.title = 'علاقه‌مندی';
+        favBtn.textContent = isFav ? '♥' : '♡';
+        favBtn.onclick = (e) => { e.stopPropagation(); toggleFav(t.id); };
+
+        const shareBtn = document.createElement('button');
+        shareBtn.className = 'icon-btn';
+        shareBtn.title = 'اشتراک‌گذاری';
+        shareBtn.textContent = '⤴';
+        shareBtn.onclick = (e) => { e.stopPropagation(); shareTrack(t); };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'icon-btn';
+        delBtn.title = 'حذف';
+        delBtn.textContent = '🗑';
+        delBtn.onclick = (e) => { e.stopPropagation(); deleteTrack(t.id); };
+
+        actions.append(favBtn, shareBtn, delBtn);
+        row.append(info, actions);
+        list.appendChild(row);
+      });
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function toggleFav(id) {
+      favIds.has(id) ? favIds.delete(id) : favIds.add(id);
+      saveState();
+      renderList();
+    }
+
+    function shareTrack(track) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.shareAudio === 'function') {
+        window.AndroidBridge.shareAudio(track.uri || track.url, track.title);
+      } else if (navigator.share) {
+        navigator.share({ title: track.title, url: track.url || track.uri }).catch(() => {});
+      }
+    }
+
+    function deleteTrack(id) {
+      const target = tracks.find(t => t.id === id);
+      if (!target) return;
+      if (window.AndroidBridge && typeof window.AndroidBridge.deleteAudio === 'function') {
+        window.AndroidBridge.deleteAudio(target.uri || target.id);
+      }
+      tracks = tracks.filter(t => t.id !== id);
+      favIds.delete(id);
+      if (currentId === id) {
+        audioEl.pause();
+        audioEl.src = '';
+        currentId = null;
+        document.getElementById('trackTitle').textContent = 'آهنگی انتخاب نشده';
+        document.getElementById('playBtn').textContent = '▶';
+      }
+      saveState();
+      renderList();
+    }
+
+    function playTrack(id) {
+      const t = tracks.find(item => item.id === id);
+      if (!t) return;
+      currentId = id;
+      audioEl.src = t.url || t.uri;
+      document.getElementById('trackTitle').textContent = t.title;
+      initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      audioEl.play().catch(() => {});
+      document.getElementById('playBtn').textContent = '⏸';
+      renderList();
+    }
+
+    function togglePlay() {
+      if (!currentId) {
+        const sorted = getSortedTracks();
+        if (sorted.length) playTrack(sorted[0].id);
+        return;
+      }
+      initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioEl.paused) {
+        audioEl.play();
+        document.getElementById('playBtn').textContent = '⏸';
+      } else {
+        audioEl.pause();
+        document.getElementById('playBtn').textContent = '▶';
+      }
+    }
+
+    function nextTrack() {
+      const sorted = getSortedTracks();
+      if (!sorted.length) return;
+      const idx = sorted.findIndex(t => t.id === currentId);
+      playTrack(sorted[(idx + 1) % sorted.length].id);
+    }
+
+    function prevTrack() {
+      const sorted = getSortedTracks();
+      if (!sorted.length) return;
+      const idx = sorted.findIndex(t => t.id === currentId);
+      playTrack(sorted[(idx - 1 + sorted.length) % sorted.length].id);
+    }
+
+    audioEl.addEventListener('ended', nextTrack);
+
+    const seekBar = document.getElementById('seekBar');
+    audioEl.addEventListener('timeupdate', () => {
+      if (!audioEl.duration) return;
+      seekBar.value = (audioEl.currentTime / audioEl.duration) * 100;
+      document.getElementById('currTime').textContent = fmt(audioEl.currentTime);
+      document.getElementById('durTime').textContent = fmt(audioEl.duration);
+    });
+    seekBar.addEventListener('input', () => {
+      if (audioEl.duration) audioEl.currentTime = (seekBar.value / 100) * audioEl.duration;
+    });
+
+    function fmt(s) {
+      const m = Math.floor(s / 60);
+      const sec = Math.floor(s % 60).toString().padStart(2, '0');
+      return `${m}:${sec}`;
+    }
+
+    function toggleDriving() {
+      document.body.classList.toggle('driving');
+      const on = document.body.classList.contains('driving');
+      document.getElementById('driveBtn').textContent = on ? '↩ خروج از رانندگی' : '🚗 حالت رانندگی';
+    }
+
+    // دریافت لیست آهنگ‌ها از پل بومی اندروید (اسکن اولیه یک‌بار + افزودن خودکار جدیدها)
+    window.onNativeAudioScan = function(nativeList) {
+      const existingMap = new Map(tracks.map(t => [t.id, t]));
+      let addedCount = 0;
+
+      (nativeList || []).forEach(item => {
+        if (!existingMap.has(item.id)) {
+          tracks.push({
+            id: item.id,
+            title: item.title || 'بدون نام',
+            uri: item.uri,
+            url: item.uri,
+            addedAt: item.dateAdded ? item.dateAdded * 1000 : Date.now()
+          });
+          addedCount++;
+        }
+      });
+
+      localStorage.setItem(FIRST_SCAN_KEY, '1');
+      saveState();
+      renderList();
+
+      const sorted = getSortedTracks();
+      document.getElementById('scanStatus').textContent =
+        addedCount > 0 ? `${addedCount} آهنگ جدید اضافه شد` : 'همگام‌سازی حافظه انجام شد';
+
+      if (!currentId && sorted.length) {
+        currentId = sorted[0].id;
+        document.getElementById('trackTitle').textContent = sorted[0].title;
+      } else if (!sorted.length) {
+        document.getElementById('trackTitle').textContent = 'آهنگی یافت نشد';
+      }
+    };
+
+    function triggerStorageScan() {
+      const isFirstScan = !localStorage.getItem(FIRST_SCAN_KEY);
+      if (window.AndroidBridge && typeof window.AndroidBridge.scanAudio === 'function') {
+        document.getElementById('scanStatus').textContent = isFirstScan ? 'اسکن کامل حافظه...' : 'بررسی آهنگ جدید...';
+        window.AndroidBridge.scanAudio(isFirstScan);
+      } else {
+        document.getElementById('scanStatus').textContent = 'منتظر پل اندروید (MediaStore)';
+        renderList();
+      }
+    }
+
+    // پس‌زمینه نئون پویا (بدون تم فصلی)
+    const canvas = document.getElementById('neonCanvas');
+    const ctx = canvas.getContext('2d');
+    const pulses = Array.from({ length: 28 }, () => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      r: Math.random() * 2.4 + 0.8,
+      vy: Math.random() * 0.8 + 0.25,
+      c: Math.random() > 0.5 ? '#00f5d4' : '#ff2a85'
+    }));
+
+    function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener('resize', resize);
+    resize();
+
+    (function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pulses.forEach(p => {
+        p.y -= p.vy;
+        if (p.y < -10) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.c;
+        ctx.globalAlpha = 0.55;
+        ctx.fill();
+      });
+      requestAnimationFrame(loop);
+    })();
+
+    renderList();
+    triggerStorageScan();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') triggerStorageScan();
+    });
+  </script>
+</body>
+</html>
