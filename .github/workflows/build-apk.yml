@@ -22,11 +22,35 @@ jobs:
           distribution: 'temurin'
           java-version: 17
 
-      - name: Install & Build APK
+      - name: Install & Sync Capacitor Android
         run: |
           npm install
           npx cap add android
           npx cap sync android
+
+      - name: Inject MainActivity & Audio Permissions
+        run: |
+          cp native/MainActivity.java android/app/src/main/java/com/seasons/musicplayer/MainActivity.java
+
+          python3 - <<'EOF'
+          from pathlib import Path
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest_path.read_text(encoding="utf-8")
+
+          perms = [
+              '<uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />',
+              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+              '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
+          ]
+          for p in perms:
+              if p not in content:
+                  content = content.replace("<application", p + "\n    <application", 1)
+
+          manifest_path.write_text(content, encoding="utf-8")
+          EOF
+
+      - name: Build Debug APK
+        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -34,5 +58,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SeasonsPlayer-APK
+          name: CyberNeonPlayer-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
