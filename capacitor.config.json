@@ -1,0 +1,6 @@
+{
+  "appId": "com.seasons.musicplayer",
+  "appName": "Seasons Player",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
